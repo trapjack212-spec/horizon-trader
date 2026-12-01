@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizon Trader — Dashboard</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; background: #f7f7f5; }
+  h1 { font-size: 1.4rem; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
+  .row { display: flex; justify-content: space-between; padding: .25rem 0; border-bottom: 1px solid #eee; }
+  .row:last-child { border-bottom: none; }
+  .neg { color: #b00020; } .pos { color: #0a7d2c; }
+  #chat-log { white-space: pre-wrap; background: #111; color: #e8e8e8; border-radius: 8px; padding: .75rem; min-height: 120px; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: .85rem; }
+  #cmd { width: 70%; padding: .5rem; } button { padding: .5rem .9rem; cursor: pointer; }
+  .muted { color: #666; font-size: .85rem; }
+</style>
+</head>
+<body>
+<h1>Horizon Trader — HSK Chain</h1>
+<p class="muted">Track 1: AI Agent Trading. Off-chain agent trading through HorizonVault on HSKSwap (Uniswap V3 fork). <span id="mode"></span></p>
+
+<div class="card">
+  <h2>Prices &amp; Position</h2>
+  <div id="status">Loading…</div>
+  <p class="muted">Auto-refreshes every 30s. <button onclick="refresh()">Refresh now</button></p>
+</div>
+
+<div class="card">
+  <h2>Chat with the agent</h2>
+  <p class="muted">Same commands as the CLI: <code>status</code>, <code>price</code>, <code>set stop-loss 10</code>, <code>set max-trade 50</code>, <code>set risk low|medium|high</code>, <code>pause</code>, <code>resume</code>, <code>help</code></p>
+  <div id="chat-log">Agent ready. Type a command below.</div>
+  <p>
+    <input id="cmd" placeholder="e.g. status" onkeydown="if(event.key==='Enter')send()">
+    <button onclick="send()">Send</button>
+  </p>
+</div>
+
+<script>
+async function refresh() {
+  const el = document.getElementById('status');
+  try {
+    const s = await (await fetch('/api/status')).json();
+    document.getElementById('mode').textContent = s.network + ' (chain ' + s.chainId + ')' + (s.dryRun ? ' — DRY-RUN' : ' — LIVE');
+    if (s.priceError) { el.innerHTML = '<p class="neg">Price feed unavailable: ' + s.priceError + '</p>'; return; }
+    const p = s.position;
+    const pnl = s.pnlPct == null ? 'n/a' : (s.pnlPct >= 0 ? '+' : '') + s.pnlPct.toFixed(2) + '%';
+    const row = (k, v) => '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>';
+    el.innerHTML =
+      row('WETH spot', '$' + s.spot.toFixed(2)) +
+      row('TWAP 5-min', '$' + s.twap5.toFixed(2)) +
+      row('TWAP 60-min', '$' + s.twap60.toFixed(2)) +
+      row('TWAP gap', (s.gapPct >= 0 ? '+' : '') + s.gapPct.toFixed(2) + '%') +
+      (p ? row('Vault USDT', p.usdtBalance.toFixed(2)) +
+           row('Vault WETH', p.wethBalance.toFixed(6)) +
+           row('Vault value', '$' + (s.vaultValue || 0).toFixed(2)) +
+           row('Entry price', s.entryPrice ? '$' + s.entryPrice.toFixed(2) : 'n/a') +
+           row('Position P&L', '<span class="' + (s.pnlPct >= 0 ? 'pos' : 'neg') + '">' + pnl + '</span>')
+         : row('Vault', 'not deployed/configured')) +
+      row('Limits', 'max-trade ' + s.limits.maxTradePct + '% · stop −' + (s.limits.stopLossBps / 100) + '% · take-profit +' + (s.limits.takeProfitBps / 100) + '% · daily-loss −' + (s.limits.dailyLossLimitBps / 100) + '%') +
+      row('Risk / state', s.risk + ' · ' + (s.paused ? '<span class="neg">PAUSED</span>' : 'active'));
+  } catch (e) { el.innerHTML = '<p class="neg">Failed to load status: ' + e.message + '</p>'; }
+}
+async function send() {
+  const input = document.getElementById('cmd');
+  const command = input.value.trim();
+  if (!command) return;
+  const log = document.getElementById('chat-log');
+  log.textContent += '\n> ' + command;
+  input.value = '';
+  try {
+    const r = await (await fetch('/api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command }) })).json();
+    log.textContent += '\n' + (r.output || r.error || 'no output');
+  } catch (e) { log.textContent += '\nerror: ' + e.message; }
+  log.scrollTop = log.scrollHeight;
+  refresh();
+}
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "lib/openzeppelin-contracts": {
+    "tag": {
+      "name": "v3.4.2",
+      "rev": "8e0296096449d9b1cd7c5631e917330635244c37"
+    }
+  },
+  "lib/swap-router-contracts": {
+    "tag": {
+      "name": "v1.3.0",
+      "rev": "c696aada49b33c8e764e6f0bd0a0a56bd8aa455f"
+    }
+  },
+  "lib/v2-core": {
+    "tag": {
+      "name": "v1.0.1",
+      "rev": "4dd59067c76dea4a0e8e4bfdda41877a6b16dedc"
+    }
+  },
+  "lib/v2-periphery": {
+    "rev": "ed24991304291297c3b4a52818d02f46a17aa9a2"
+  },
+  "lib/v3-core": {
+    "tag": {
+      "name": "v1.0.0",
+      "rev": "e3589b192d0be27e100cd0daaf6c97204fdb1899"
+    }
+  },
+  "lib/v3-periphery": {
+    "tag": {
+      "name": "v1.3.0",
+      "rev": "80f26c86c57b8a5e4b913f42844d4c8bd274d058"
+    }
+  }
+}

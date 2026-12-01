@@ -1,0 +1,6 @@
+node_modules/
+.env
+state.json
+trades.jsonl
+*.log
+.DS_Store
